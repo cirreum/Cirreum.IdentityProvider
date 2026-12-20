@@ -119,7 +119,8 @@ public sealed class BorrowerUser : IProvisionedIdentity {
     public IReadOnlyList<string> Roles { get; init; } = [];
 
     // The claims to mint — roles here, plus name/tenant/etc. as needed.
-    public IReadOnlyList<IdentityClaim> Claims => [IdentityClaim.Roles(Roles)];
+    // A claim needs a value, so a user without roles gets no roles claim.
+    public IReadOnlyList<IdentityClaim> Claims => Roles.Count > 0 ? [IdentityClaim.Roles(Roles)] : [];
 }
 ```
 
@@ -144,6 +145,8 @@ public sealed class ClientBBorrowerProvisioner(AppDbContext db)
     }
 }
 ```
+
+The email is what entitles someone to the invitation, so allow only sign-in methods that verify it.
 
 ### Self-service
 
@@ -210,16 +213,16 @@ Via the Runtime Extensions layer (`Cirreum.Runtime.Identity` or per-protocol pac
 
 ```csharp
 // Program.cs
-builder.AddIdentity()
+builder.AddIdentity(p => p
     .AddProvisioner<ClientABorrowerProvisioner>("clientA_descope")
     .AddProvisioner<ClientBBorrowerProvisioner>("clientB_descope")
-    .AddProvisioner<WorkforceProvisioner>("entraExternalId_primary");
+    .AddProvisioner<EmployeeProvisioner>("primary"));
 
 var app = builder.Build();
 app.MapIdentity();
 ```
 
-Each `AddProvisioner<T>(instanceKey)` registers `T` as a keyed `IUserProvisioner` scoped service under `instanceKey`. At callback time the infra handler resolves the keyed provisioner whose key matches `ProvisionContext.Source`. Startup validation confirms every enabled instance in configuration has a registered provisioner.
+Each `AddProvisioner<T>(instanceKey)` registers `T` as a keyed `IUserProvisioner` scoped service under `instanceKey`. At callback time the infra handler resolves the keyed provisioner whose key matches `ProvisionContext.Source`. Register one for every enabled instance: an instance without a provisioner is not detected at startup, and every sign-in through it fails.
 
 ## Implementing a new identity-provider integration
 

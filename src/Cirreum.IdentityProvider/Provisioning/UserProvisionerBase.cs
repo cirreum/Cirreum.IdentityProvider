@@ -24,7 +24,7 @@ namespace Cirreum.Identity.Provisioning;
 /// </para>
 /// <para>
 /// Register the concrete implementation against an instance key via the Runtime Extensions
-/// layer — <c>builder.AddIdentity().AddProvisioner&lt;MyProvisioner&gt;("instance_key")</c>.
+/// layer — <c>builder.AddIdentity(p =&gt; p.AddProvisioner&lt;MyProvisioner&gt;("instance_key"))</c>.
 /// Registration is scoped so the provisioner can access request-scoped services
 /// (database contexts, loggers, etc.).
 /// </para>

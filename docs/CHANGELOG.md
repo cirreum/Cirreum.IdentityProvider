@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `ProvisionContext.Email`, `CorrelationId` and `ClientAppId` are empty when the identity provider does not
+  supply them, as documented. They could be `null`, and a provisioner that relied on the documentation failed
+  the sign-in.
+- The documentation:
+  - the sample user type failed the sign-in of a user without roles;
+  - the sample that registers provisioners did not compile;
+  - it promised a startup check for instances without a provisioner, which does not exist;
+  - it now says that an invitation is only as safe as the identity provider's check of the email.
+
 ## [2.1.2] - 2026-12-14
 
 ### Updated

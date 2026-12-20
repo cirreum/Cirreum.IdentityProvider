@@ -28,7 +28,7 @@ public abstract class IdentityProviderInstanceSettings
 	/// <example>
 	/// <code>
 	/// // appsettings.json
-	/// //   "Webhook": { "Instances": { "Descope": { ... } } }
+	/// //   "Oidc": { "Instances": { "Descope": { ... } } }
 	/// //                               ^^^^^^^ — this key becomes the source name
 	/// </code>
 	/// </example>

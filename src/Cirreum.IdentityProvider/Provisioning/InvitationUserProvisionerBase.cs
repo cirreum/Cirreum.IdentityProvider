@@ -24,6 +24,11 @@ namespace Cirreum.Identity.Provisioning;
 /// with email sharing disabled), the login is denied without attempting an invitation lookup
 /// — invitations are matched on email.
 /// </para>
+/// <para>
+/// The email is what entitles someone to the invitation. Allow only sign-in methods that
+/// verify it, or a person could sign up with another person's address and redeem their
+/// invitation.
+/// </para>
 /// </remarks>
 /// <example>
 /// <code>
@@ -52,7 +57,7 @@ namespace Cirreum.Identity.Provisioning;
 ///         invitation.ClaimedByExternalUserId = externalUserId;
 ///         var user = new BorrowerUser {
 ///             ExternalUserId = externalUserId,
-///             Roles = invitation.Roles,
+///             Roles = [invitation.Role],
 ///         };
 ///         db.Users.Add(user);
 ///         await db.SaveChangesAsync(ct);

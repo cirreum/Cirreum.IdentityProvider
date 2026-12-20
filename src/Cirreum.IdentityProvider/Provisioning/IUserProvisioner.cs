@@ -22,9 +22,8 @@ namespace Cirreum.Identity.Provisioning;
 ///   <item><description>Look up and return the user's current role(s)</description></item>
 /// </list>
 /// <para>
-/// Registration is performed by a provider-specific package (for example
-/// <c>Cirreum.Identity.EntraExternalId</c> or <c>Cirreum.Identity.Webhook</c>). Consult
-/// that package for its <c>Add*Provisioning&lt;T&gt;</c> extension method.
+/// Register the implementation against the key of a configured provider instance —
+/// <c>builder.AddIdentity(p =&gt; p.AddProvisioner&lt;MyAppUserProvisioner&gt;("instance_key"))</c>.
 /// </para>
 /// </remarks>
 /// <example>

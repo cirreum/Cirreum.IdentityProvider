@@ -14,7 +14,7 @@ namespace Cirreum.Identity.Provisioning;
 /// </remarks>
 /// <example>
 /// <code>
-/// // Roles plus an app-owned display name and tenant:
+/// // At least one role, plus an app-owned display name and tenant:
 /// public sealed record AppIdentity(
 ///     string ExternalUserId,
 ///     IReadOnlyList&lt;string&gt; Roles,
@@ -52,7 +52,8 @@ public interface IProvisionedIdentity {
 	/// <para>
 	/// Build each claim with the <see cref="IdentityClaim"/> factories —
 	/// <see cref="IdentityClaim.Roles(string[])"/>, <see cref="IdentityClaim.Name(string)"/>,
-	/// or <see cref="IdentityClaim.Of(string, string[])"/>.
+	/// or <see cref="IdentityClaim.Of(string, string[])"/>. They throw when there is no value, or a
+	/// blank one, and the sign-in then fails: leave out a claim that this user has no value for.
 	/// </para>
 	/// <para>
 	/// Keep the set small and authorization-relevant. Profile data the identity provider already

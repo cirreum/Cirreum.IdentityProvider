@@ -4,7 +4,7 @@ namespace Cirreum.Identity.Provisioning;
 /// Provides context about the user and calling application during an external
 /// identity provider's token issuance callback.
 /// Passed to <see cref="IUserProvisioner"/> by provider-specific callback handlers
-/// (for example Cirreum.Identity.EntraExternalId or Cirreum.Identity.Webhook).
+/// (for example for an OIDC webhook or Entra External ID).
 /// </summary>
 public sealed class ProvisionContext {
 
@@ -14,7 +14,7 @@ public sealed class ProvisionContext {
 	/// <remarks>
 	/// <para>
 	/// Matches the instance key configured under
-	/// <c>Cirreum:Identity:Providers:{Webhook|EntraExternalId}:Instances:{key}</c> in
+	/// <c>Cirreum:Identity:Providers:{Oidc|EntraExternalId}:Instances:{key}</c> in
 	/// <c>appsettings.json</c>. Each instance registers its <see cref="IUserProvisioner"/> in DI
 	/// as a keyed service under this same key, so an application consuming multiple identity
 	/// providers can register one provisioner per source and have the correct one resolved
@@ -41,15 +41,16 @@ public sealed class ProvisionContext {
 
 	/// <summary>
 	/// Gets the correlation ID from the identity provider callback payload.
-	/// Used for tracing the token issuance request end-to-end.
+	/// Used for tracing the token issuance request end-to-end. Empty when the payload has none.
 	/// </summary>
-	public required string CorrelationId { get; init; }
+	public required string CorrelationId { get; init => field = value ?? ""; }
 
 	/// <summary>
 	/// Gets the app ID of the client application that initiated the authentication request.
 	/// This is the application the user is signing into, not the claims/provisioning endpoint app itself.
+	/// Empty when the payload has none.
 	/// </summary>
-	public required string ClientAppId { get; init; }
+	public required string ClientAppId { get; init => field = value ?? ""; }
 
 	/// <summary>
 	/// Gets the email address of the user being authenticated.
@@ -58,7 +59,8 @@ public sealed class ProvisionContext {
 	/// May be an empty string if the identity provider did not supply an email address
 	/// (for example certain social identity providers with email sharing disabled).
 	/// Provisioners performing email-based invitation lookup should handle this case.
+	/// The context does not say whether the identity provider verified the address.
 	/// </remarks>
-	public required string Email { get; init; }
+	public required string Email { get; init => field = value ?? ""; }
 
 }

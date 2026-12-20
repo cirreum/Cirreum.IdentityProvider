@@ -52,8 +52,8 @@ public abstract class IdentityProviderRegistrar<TSettings, TInstanceSettings>
 
 	/// <summary>
 	/// Registers DI services for all enabled instances in <paramref name="providerSettings"/>.
-	/// Called during the services phase (before <c>builder.Build()</c>) by the provider-specific
-	/// <c>Add*Provisioning&lt;T&gt;()</c> extension in the Runtime Extensions layer.
+	/// Called during the services phase (before <c>builder.Build()</c>) by the
+	/// <c>AddIdentity()</c> extension in the Runtime Extensions layer.
 	/// </summary>
 	/// <param name="providerSettings">Populated provider settings (bound from configuration).</param>
 	/// <param name="services">The DI service collection.</param>
@@ -135,8 +135,8 @@ public abstract class IdentityProviderRegistrar<TSettings, TInstanceSettings>
 
 	/// <summary>
 	/// Maps HTTP endpoints for all enabled instances in <paramref name="providerSettings"/>.
-	/// Called during the endpoints phase (after <c>builder.Build()</c>) by the provider-specific
-	/// <c>Map*Provisioning()</c> extension in the Runtime Extensions layer.
+	/// Called during the endpoints phase (after <c>builder.Build()</c>) by the
+	/// <c>MapIdentity()</c> extension in the Runtime Extensions layer.
 	/// </summary>
 	/// <param name="providerSettings">Populated provider settings (bound from configuration).</param>
 	/// <param name="endpoints">The endpoint route builder.</param>
@@ -161,7 +161,7 @@ public abstract class IdentityProviderRegistrar<TSettings, TInstanceSettings>
 	/// Gets the configuration section path for a specific instance.
 	/// </summary>
 	/// <param name="instanceKey">The instance key.</param>
-	/// <returns>The configuration section path, e.g. <c>Cirreum:Identity:Providers:Webhook:Instances:Descope</c>.</returns>
+	/// <returns>The configuration section path, e.g. <c>Cirreum:Identity:Providers:Oidc:Instances:Descope</c>.</returns>
 	protected string GetInstanceSectionPath(
 		string instanceKey) =>
 		$"Cirreum:{this.ProviderType}:Providers:{this.ProviderName}:Instances:{instanceKey}";
