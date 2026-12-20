@@ -109,6 +109,53 @@ public class IdentityProviderRegistrarTests {
 		act.Should().NotThrow();
 	}
 
+	[Theory]
+	[InlineData("/auth/provision", "/auth/provision")]
+	[InlineData("/auth/provision", "/Auth/Provision")]
+	[InlineData("/auth/provision", "auth/provision/")]
+	public void RegisterInstance_RouteAlreadyInUse_Throws(string first, string second) {
+		var services = new ServiceCollection();
+		new TestIdentityRegistrar().RegisterInstance("alpha", CreateInstance(route: first), services, EmptyConfiguration);
+
+		var act = () => new TestIdentityRegistrar()
+			.RegisterInstance("beta", CreateInstance(route: second), services, EmptyConfiguration);
+
+		act.Should().Throw<InvalidOperationException>()
+			.WithMessage("*beta*route*alpha*");
+	}
+
+	[Fact]
+	public void RegisterInstance_RouteInUseByAnotherProvider_Throws() {
+		var services = new ServiceCollection();
+		new TestIdentityRegistrar().RegisterInstance("alpha", CreateInstance(), services, EmptyConfiguration);
+
+		var act = () => new TestIdentityRegistrar("OtherProvider")
+			.RegisterInstance("beta", CreateInstance(), services, EmptyConfiguration);
+
+		act.Should().Throw<InvalidOperationException>().WithMessage("*OtherProvider*TestIdentity*");
+	}
+
+	[Fact]
+	public void Register_DisabledInstance_MayRepeatARoute() {
+		var registrar = new TestIdentityRegistrar();
+		var settings = CreateSettings(("alpha", true), ("beta", false));
+		settings.Instances["beta"].Route = settings.Instances["alpha"].Route;
+
+		var act = () => registrar.Register(settings, new ServiceCollection(), EmptyConfiguration);
+
+		act.Should().NotThrow();
+	}
+
+	[Fact]
+	public void RegisterInstance_SameRouteInFreshCollection_DoesNotThrow() {
+		new TestIdentityRegistrar().RegisterInstance("alpha", CreateInstance(), new ServiceCollection(), EmptyConfiguration);
+
+		var act = () => new TestIdentityRegistrar()
+			.RegisterInstance("beta", CreateInstance(), new ServiceCollection(), EmptyConfiguration);
+
+		act.Should().NotThrow();
+	}
+
 	[Fact]
 	public void Map_MapsEnabledInstances_SkipsDisabled() {
 		var registrar = new TestIdentityRegistrar();
@@ -128,15 +175,15 @@ public class IdentityProviderRegistrarTests {
 		registrar.MappedKeys.Should().BeEmpty();
 	}
 
-	private static TestInstanceSettings CreateInstance(bool enabled = true) => new() {
+	private static TestInstanceSettings CreateInstance(bool enabled = true, string route = "/test/provision") => new() {
 		Enabled = enabled,
-		Route = "/test/provision",
+		Route = route,
 	};
 
 	private static TestProviderSettings CreateSettings(params (string Key, bool Enabled)[] instances) {
 		var settings = new TestProviderSettings();
 		foreach (var (key, enabled) in instances) {
-			settings.Instances[key] = CreateInstance(enabled);
+			settings.Instances[key] = CreateInstance(enabled, $"/test/{key}/provision");
 		}
 		return settings;
 	}

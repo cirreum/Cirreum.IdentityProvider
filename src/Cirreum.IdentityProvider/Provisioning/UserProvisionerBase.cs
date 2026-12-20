@@ -12,7 +12,7 @@ namespace Cirreum.Identity.Provisioning;
 /// This base encodes the universal two-step flow every provisioner performs:
 /// </para>
 /// <list type="number">
-///   <item><description>Look up an existing user by external user ID — if found, allow with its claims.</description></item>
+///   <item><description>Look up an existing user by external user ID — if found, delegate to <see cref="ProvisionReturningUserAsync"/>, which allows it with its claims.</description></item>
 ///   <item><description>Otherwise, delegate to <see cref="ProvisionNewUserAsync"/> for onboarding.</description></item>
 /// </list>
 /// <para>
@@ -46,7 +46,7 @@ public abstract class UserProvisionerBase<TUser> : IUserProvisioner
 			cancellationToken);
 
 		if (user is not null) {
-			return ProvisionResult.Allow(user.Claims);
+			return await this.ProvisionReturningUserAsync(user, context, cancellationToken);
 		}
 
 		return await this.ProvisionNewUserAsync(context, cancellationToken);
@@ -67,6 +67,28 @@ public abstract class UserProvisionerBase<TUser> : IUserProvisioner
 	protected abstract Task<TUser?> FindUserAsync(
 		string externalUserId,
 		CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Decides about a user that <see cref="FindUserAsync"/> returned. Allows them with their claims
+	/// unless overridden.
+	/// </summary>
+	/// <remarks>
+	/// Override to refuse a user who was disabled, or to do more when a user returns. For that,
+	/// <see cref="FindUserAsync"/> has to return disabled users too: one it leaves out is onboarded as
+	/// a new user.
+	/// </remarks>
+	/// <param name="user">The existing user.</param>
+	/// <param name="context">The provisioning context from the identity-provider callback.</param>
+	/// <param name="cancellationToken">Cancellation token.</param>
+	/// <returns>
+	/// <see cref="ProvisionResult.Allow(IReadOnlyList{IdentityClaim})"/> to grant access with the
+	/// chosen claims, or <see cref="ProvisionResult.Deny()"/> to block token issuance.
+	/// </returns>
+	protected virtual Task<ProvisionResult> ProvisionReturningUserAsync(
+		TUser user,
+		ProvisionContext context,
+		CancellationToken cancellationToken) =>
+		Task.FromResult(ProvisionResult.Allow(user.Claims));
 
 	/// <summary>
 	/// Onboards a new user when <see cref="FindUserAsync"/> returns <see langword="null"/>.

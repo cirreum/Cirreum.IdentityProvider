@@ -80,7 +80,7 @@ public abstract class IdentityProviderRegistrar<TSettings, TInstanceSettings>
 	/// Registers DI services for a single provider instance. Performs duplicate-registration
 	/// detection, auto-populates <see cref="IdentityProviderInstanceSettings.Source"/> from the
 	/// instance key (with a footgun guard), validates that <see cref="IdentityProviderInstanceSettings.Route"/>
-	/// is set, and delegates instance-specific service registration to
+	/// is set and not used by another instance, and delegates instance-specific service registration to
 	/// <see cref="RegisterProvisioner"/>.
 	/// </summary>
 	/// <param name="key">The configuration instance key (becomes the Source name).</param>
@@ -125,6 +125,17 @@ public abstract class IdentityProviderRegistrar<TSettings, TInstanceSettings>
 			throw new InvalidOperationException(
 				$"Provisioning provider '{this.ProviderName}' instance '{key}' requires a Route.");
 		}
+
+		// Two endpoints on one route start fine, and then fail every sign-in as ambiguous
+		var route = ProcessedRoute.Create(settings.Route, this.ProviderName, key);
+		if (services.Select(d => d.ImplementationInstance).OfType<ProcessedRoute>()
+			.FirstOrDefault(r => r.Route == route.Route) is { } existing) {
+			throw new InvalidOperationException(
+				$"Provisioning provider '{this.ProviderName}' instance '{key}' uses the route '{settings.Route}', " +
+				$"which provider '{existing.ProviderName}' instance '{existing.InstanceKey}' already uses. " +
+				$"Every enabled instance needs a route of its own.");
+		}
+		services.AddSingleton(route);
 
 		// Provider-specific validation
 		this.ValidateSettings(settings);

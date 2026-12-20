@@ -16,9 +16,9 @@ internal sealed class TestInstanceSettings : IdentityProviderInstanceSettings {
 internal sealed class TestProviderSettings : IdentityProviderSettings<TestInstanceSettings> {
 }
 
-internal sealed class TestIdentityRegistrar : IdentityProviderRegistrar<TestProviderSettings, TestInstanceSettings> {
+internal sealed class TestIdentityRegistrar(string providerName = "TestIdentity") : IdentityProviderRegistrar<TestProviderSettings, TestInstanceSettings> {
 
-	public override string ProviderName => "TestIdentity";
+	public override string ProviderName => providerName;
 
 	public List<string> RegisteredKeys { get; } = [];
 

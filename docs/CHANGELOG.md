@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+- Targets `net11.0` only. `net10.0` applications stay on 2.x. See [MIGRATION-v3.md](MIGRATION-v3.md).
+- Two enabled instances with the same route are refused at startup, also when they belong to different
+  providers. Every sign-in on such a route failed.
+
+### Added
+
+- `ProvisionContext.EmailVerified`: whether the identity provider verified the email, or `null` when it does
+  not say. `InvitationUserProvisionerBase` denies the login of a new user when it is `false`.
+- `UserProvisionerBase.ProvisionReturningUserAsync`. Override it to refuse a returning user, or to do more when
+  one returns. By default they are allowed, as before.
+
+### Changed
+
+- References `Cirreum.Providers` 2.0.0-preview.1.
+
 ## [2.1.3] - 2026-12-20
 
 ### Fixed

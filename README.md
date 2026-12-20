@@ -4,7 +4,7 @@
 [![NuGet Downloads](https://img.shields.io/nuget/dt/Cirreum.IdentityProvider.svg?style=flat-square&labelColor=1F1F1F&color=003D8F)](https://www.nuget.org/packages/Cirreum.IdentityProvider/)
 [![GitHub Release](https://img.shields.io/github/v/release/cirreum/Cirreum.IdentityProvider?style=flat-square&labelColor=1F1F1F&color=FF3B2E)](https://github.com/cirreum/Cirreum.IdentityProvider/releases)
 [![License](https://img.shields.io/badge/license-MIT-F2F2F2?style=flat-square&labelColor=1F1F1F)](https://github.com/cirreum/Cirreum.IdentityProvider/blob/main/LICENSE)
-[![.NET](https://img.shields.io/badge/.NET-10.0-003D8F?style=flat-square&labelColor=1F1F1F)](https://dotnet.microsoft.com/)
+[![.NET](https://img.shields.io/badge/.NET-11.0-003D8F?style=flat-square&labelColor=1F1F1F)](https://dotnet.microsoft.com/)
 
 **Identity-provider framework for Cirreum — the Core-layer library shared by all Cirreum identity-provider integrations.**
 
@@ -93,10 +93,10 @@ The instance key under `Instances:` serves double duty: it is both the logical i
 | Type | Purpose |
 |---|---|
 | `IUserProvisioner` | The app's hook into the pre-token callback. Returns `ProvisionResult.Allow(...)` or `ProvisionResult.Deny()`. |
-| `UserProvisionerBase<TUser>` | Abstract generic base — orchestrates returning-user lookup, delegates onboarding to `ProvisionNewUserAsync`. Use directly for custom / hybrid onboarding. |
+| `UserProvisionerBase<TUser>` | Abstract generic base — orchestrates returning-user lookup, delegates returning users to `ProvisionReturningUserAsync` (allows them by default) and onboarding to `ProvisionNewUserAsync`. Use directly for custom / hybrid onboarding. |
 | `InvitationUserProvisionerBase<TUser>` | Specialization for invitation-based onboarding. Abstract `RedeemInvitationAsync`. |
 | `SelfServiceUserProvisionerBase<TUser>` | Specialization for self-service onboarding. Abstract `CreateSelfServiceUserAsync`. |
-| `ProvisionContext` | Callback payload: `Source`, `ExternalUserId`, `CorrelationId`, `ClientAppId`, `Email`. |
+| `ProvisionContext` | Callback payload: `Source`, `ExternalUserId`, `CorrelationId`, `ClientAppId`, `Email`, `EmailVerified`. |
 | `ProvisionResult` | Discriminated outcome — `Allowed(Claims)` or `Denied`. |
 | `IProvisionedIdentity` | The lightweight identity the app provisions — exposes `ExternalUserId` + `Claims` (distinct from the full `IApplicationUser`). |
 | `IdentityClaim` | One claim to mint, built via `IdentityClaim.Roles(...)`, `.Name(...)`, or `.Of(name, ...)`. Lives in a collision-safe `custom*` wire namespace. |
@@ -117,6 +117,7 @@ public sealed class BorrowerUser : IProvisionedIdentity {
     public required string ExternalUserId { get; init; }
     public string? Email { get; init; }
     public IReadOnlyList<string> Roles { get; init; } = [];
+    public bool IsDisabled { get; init; }
 
     // The claims to mint — roles here, plus name/tenant/etc. as needed.
     // A claim needs a value, so a user without roles gets no roles claim.
@@ -146,7 +147,7 @@ public sealed class ClientBBorrowerProvisioner(AppDbContext db)
 }
 ```
 
-The email is what entitles someone to the invitation, so allow only sign-in methods that verify it.
+The email is what entitles someone to the invitation. The base class refuses when the identity provider says that the address is not verified (`EmailVerified` is `false`). Many providers do not say, so allow only sign-in methods that verify it.
 
 ### Self-service
 
@@ -174,6 +175,18 @@ public sealed class ClientABorrowerProvisioner(AppDbContext db)
 }
 ```
 
+### Refusing a returning user
+
+A returning user is allowed by default. Override `ProvisionReturningUserAsync` to refuse one, for example because the account was disabled. `FindUserAsync` has to return disabled users for this; one it leaves out is onboarded as a new user.
+
+```csharp
+protected override Task<ProvisionResult> ProvisionReturningUserAsync(
+    BorrowerUser user, ProvisionContext context, CancellationToken ct) =>
+    user.IsDisabled
+        ? Task.FromResult(ProvisionResult.Deny())
+        : base.ProvisionReturningUserAsync(user, context, ct);
+```
+
 ### Custom / hybrid orchestration
 
 For applications that don't fit either preset (e.g. try invitation first, fall back to self-service), derive directly from `UserProvisionerBase<TUser>` and implement both `FindUserAsync` and `ProvisionNewUserAsync`:
@@ -190,8 +203,10 @@ public sealed class HybridProvisioner(AppDbContext db, IInvitationService invita
 
     protected override async Task<ProvisionResult> ProvisionNewUserAsync(
         ProvisionContext context, CancellationToken ct) {
-        // Try invitation first
-        var invited = await invitations.TryClaimAsync(context.Email, context.ExternalUserId, ct);
+        // Try invitation first, unless the identity provider says the email is not verified
+        var invited = context.EmailVerified is false
+            ? null
+            : await invitations.TryClaimAsync(context.Email, context.ExternalUserId, ct);
         if (invited is not null) {
             return ProvisionResult.Allow([IdentityClaim.Roles(invited.Roles)]);
         }

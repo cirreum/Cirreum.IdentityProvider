@@ -25,9 +25,11 @@ namespace Cirreum.Identity.Provisioning;
 /// — invitations are matched on email.
 /// </para>
 /// <para>
-/// The email is what entitles someone to the invitation. Allow only sign-in methods that
-/// verify it, or a person could sign up with another person's address and redeem their
-/// invitation.
+/// The email is what entitles someone to the invitation. The login is denied when the identity
+/// provider says that it did not verify the address
+/// (<see cref="ProvisionContext.EmailVerified"/> is <see langword="false"/>). Many providers do
+/// not say, so allow only sign-in methods that verify it, or a person could sign up with
+/// another person's address and redeem their invitation.
 /// </para>
 /// </remarks>
 /// <example>
@@ -74,7 +76,7 @@ public abstract class InvitationUserProvisionerBase<TUser> : UserProvisionerBase
 		ProvisionContext context,
 		CancellationToken cancellationToken) {
 
-		if (string.IsNullOrWhiteSpace(context.Email)) {
+		if (string.IsNullOrWhiteSpace(context.Email) || context.EmailVerified is false) {
 			return ProvisionResult.Deny();
 		}
 

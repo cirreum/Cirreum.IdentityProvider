@@ -30,12 +30,13 @@ public class OnboardingProvisionerTests {
 
 	}
 
-	private static ProvisionContext Context(string? email) => new() {
+	private static ProvisionContext Context(string? email, bool? emailVerified = null) => new() {
 		Source = "test",
 		ExternalUserId = "ext-1",
 		CorrelationId = "corr",
 		ClientAppId = "app",
 		Email = email!,
+		EmailVerified = emailVerified,
 	};
 
 	[Fact]
@@ -64,6 +65,35 @@ public class OnboardingProvisionerTests {
 
 		result.Should().BeOfType<ProvisionResult.Denied>();
 		provisioner.RedeemCalls.Should().Be(0);
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(null)]
+	public async Task Verified_or_unknown_email_redeems_the_invitation(bool? emailVerified) {
+		var provisioner = new InvitationProvisioner("jane@example.com");
+
+		var result = await provisioner.ProvisionAsync(Context("jane@example.com", emailVerified));
+
+		result.Should().BeOfType<ProvisionResult.Allowed>();
+	}
+
+	[Fact]
+	public async Task Unverified_email_never_reaches_the_invitation() {
+		var provisioner = new InvitationProvisioner("jane@example.com");
+
+		var result = await provisioner.ProvisionAsync(Context("jane@example.com", emailVerified: false));
+
+		result.Should().BeOfType<ProvisionResult.Denied>();
+		provisioner.RedeemCalls.Should().Be(0);
+	}
+
+	[Fact]
+	public async Task Self_service_leaves_an_unverified_email_to_the_application() {
+		var result = await new SelfServiceProvisioner(accept: true)
+			.ProvisionAsync(Context("jane@example.com", emailVerified: false));
+
+		result.Should().BeOfType<ProvisionResult.Allowed>();
 	}
 
 	[Theory]

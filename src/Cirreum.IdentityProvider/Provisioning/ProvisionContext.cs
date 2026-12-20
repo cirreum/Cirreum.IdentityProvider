@@ -59,8 +59,18 @@ public sealed class ProvisionContext {
 	/// May be an empty string if the identity provider did not supply an email address
 	/// (for example certain social identity providers with email sharing disabled).
 	/// Provisioners performing email-based invitation lookup should handle this case.
-	/// The context does not say whether the identity provider verified the address.
+	/// <see cref="EmailVerified"/> tells whether the identity provider verified the address.
 	/// </remarks>
 	public required string Email { get; init => field = value ?? ""; }
+
+	/// <summary>
+	/// Gets whether the identity provider verified that the user owns <see cref="Email"/>.
+	/// </summary>
+	/// <value>
+	/// <see langword="true"/> or <see langword="false"/> when the identity provider says so;
+	/// <see langword="null"/> when it does not say, which is normal for some providers and for
+	/// federated sign-ins.
+	/// </value>
+	public bool? EmailVerified { get; init; }
 
 }
